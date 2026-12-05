@@ -5,6 +5,7 @@ const express = require('express');
 const cors = require('cors');
 const usersRouter = require('./routes/users');
 const gamesRouter = require('./routes/games');
+const { notFound, errorHandler } = require('./lib/error-handler');
 
 const app = express();
 
@@ -15,5 +16,9 @@ app.use(express.json());
 // === Rotas ===
 app.use('/users', usersRouter);
 app.use('/games', gamesRouter);
+
+// === Tratamento de erros (precisa vir depois das rotas) ===
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;

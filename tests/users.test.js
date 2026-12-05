@@ -61,12 +61,13 @@ describe('/users', () => {
       assert.equal(res.body.name, null);
     });
 
-    test('responde 400 para email duplicado', async () => {
+    test('responde 409 para email duplicado', async () => {
       await prisma.user.create({ data: { email: 'ana@example.com' } });
 
       const res = await request(app).post('/users').send({ email: 'ana@example.com' });
 
-      assert.equal(res.status, 400);
+      assert.equal(res.status, 409);
+      assert.ok(res.body.message);
       assert.equal(await prisma.user.count(), 1);
     });
 
@@ -77,8 +78,29 @@ describe('/users', () => {
       assert.equal(await prisma.user.count(), 0);
     });
 
-    // Bug conhecido (/code-review): sem Content-Type JSON, req.body é undefined
-    // e a desestruturação fora do try gera 500 em HTML.
-    test.todo('responde 400 quando o corpo não é JSON (hoje: 500)');
+    test('responde 400 para email em formato inválido', async () => {
+      const res = await request(app).post('/users').send({ email: 'nao-e-email' });
+
+      assert.equal(res.status, 400);
+      assert.equal(await prisma.user.count(), 0);
+    });
+
+    test('responde 400 quando name não é texto', async () => {
+      const res = await request(app).post('/users').send({ email: 'ana@example.com', name: 123 });
+
+      assert.equal(res.status, 400);
+      assert.equal(await prisma.user.count(), 0);
+    });
+
+    test('responde 400 em JSON quando o corpo não é JSON', async () => {
+      const res = await request(app)
+        .post('/users')
+        .set('Content-Type', 'text/plain')
+        .send('email=ana@example.com');
+
+      assert.equal(res.status, 400);
+      assert.match(res.headers['content-type'], /application\/json/);
+      assert.equal(await prisma.user.count(), 0);
+    });
   });
 });

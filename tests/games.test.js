@@ -78,8 +78,38 @@ describe('/games', () => {
       assert.equal(await prisma.game.count(), 0);
     });
 
-    // Bug conhecido (/code-review): sem Content-Type JSON, req.body é undefined
-    // e a desestruturação fora do try gera 500 em HTML.
-    test.todo('responde 400 quando o corpo não é JSON (hoje: 500)');
+    test('responde 400 quando falta o platform', async () => {
+      const { platform, ...semPlataforma } = validGame;
+
+      const res = await request(app).post('/games').send(semPlataforma);
+
+      assert.equal(res.status, 400);
+      assert.equal(await prisma.game.count(), 0);
+    });
+
+    test('responde 400 quando o title é só espaços', async () => {
+      const res = await request(app).post('/games').send({ ...validGame, title: '   ' });
+
+      assert.equal(res.status, 400);
+      assert.equal(await prisma.game.count(), 0);
+    });
+
+    test('lista todos os campos inválidos de uma vez', async () => {
+      const res = await request(app).post('/games').send({});
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.details.length, 3);
+    });
+
+    test('responde 400 em JSON quando o corpo não é JSON', async () => {
+      const res = await request(app)
+        .post('/games')
+        .set('Content-Type', 'text/plain')
+        .send('title=Jogo');
+
+      assert.equal(res.status, 400);
+      assert.match(res.headers['content-type'], /application\/json/);
+      assert.equal(await prisma.game.count(), 0);
+    });
   });
 });
