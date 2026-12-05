@@ -23,7 +23,7 @@ de usuário ficou capacitada para atender multiplos usuários, tais como cliente
 tecnologia até os menos envolvidos, com todas as rotas voltadas a terem menos complexidade.
 
 ##  Tecnologias Utilizadas
-Este projeto teve uma arvore de stack moderno e robusto, utilizando JavaScript/TypeScript:
+Este projeto teve uma arvore de stack moderno e robusto, utilizando JavaScript:
 
 - **Node.JS:** Como ambiente de execução para o JavaScript roterizar e gerir todo o motor do servidor.
 - **Express:** Framework escolhido cuidadosamente para a construção da API RESTful, gerenciado rotas, requisições,
@@ -31,14 +31,87 @@ apropriado para CRUD e Software de alta tensidades.
 - **PostgreSQL**  Banco de Dados escolhido foi o mais recomendado pelo mercado, algo robusto e confiável.
 - **Prisma** ORM de última geração para a comunicação segura e intuitiva para com o Banco de Dados de maneira interna.
 - **CORS** Middleware para habilitar compartilhamento de recursos entre o back-end e o front-end, dois repositórios.
+- **node:test + Supertest** Testes de integração automatizados contra um banco PostgreSQL de teste.
 
 ## Checklist
 Atualmente, a API possui as seguintes funcionalidades 100% implementadas:
 
 - [x] **CRUD completo de Usuários** (/users): Sistema completo para criar, ler, atualizar e deletar usuários (parceiros).
 - [x] **CRUD completo de Jogos** (/games): Sistema completo para criar, ler, atualizar e deletar jogos na plataforma.
-- [x] **Rastreador de Hashtag** (/hashtag): Utilizado para rastrear via web-scrapping temas com maior aproveitamento de público.
+- [x] **Validação e erros padronizados:** Entradas validadas e todas as respostas de erro em JSON.
+- [x] **Testes automatizados:** `npm test` cobre todas as rotas.
+- [ ] **Rastreador de Hashtag** (/hashtag): Utilizado para rastrear via web-scrapping temas com maior aproveitamento de público. (ainda não existe no código)
 - [ ] **Sistema de Solicitação de Chaves:** Ferramenta para parceiros solicitarem chaves de jogos para análise e promoção, 
 com um "Medidor de Hype" para indicar títulos em alta. (em progresso...)
 
 (Projeto pausado -- O foco está na parte UX/UI, ele está linkado [aqui](https://github.com/Themeuz/press-hub-frontend) maiores informações, durante o desenvolvimento.)
+
+## Como rodar localmente
+
+Pré-requisitos: Node.js 18+ e PostgreSQL.
+
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Crie o arquivo `.env` na raiz com a conexão do banco:
+   ```
+   DATABASE_URL="postgresql://USUARIO:SENHA@localhost:5432/presshub?schema=public"
+   ```
+3. Gere o client do Prisma e crie as tabelas:
+   ```bash
+   npx prisma generate
+   npx prisma migrate deploy
+   ```
+4. Suba o servidor (porta 3000):
+   ```bash
+   node server.js
+   ```
+
+## Endpoints
+
+| Método | Rota | Descrição | Sucesso |
+|---|---|---|---|
+| GET | `/users` | Lista os usuários | 200 |
+| GET | `/users/:id` | Busca um usuário | 200 |
+| POST | `/users` | Cria um usuário (`email` obrigatório, `name` opcional) | 201 |
+| PUT | `/users/:id` | Substitui os dados de um usuário | 200 |
+| DELETE | `/users/:id` | Remove um usuário | 204 |
+| GET | `/games` | Lista os jogos | 200 |
+| GET | `/games/:id` | Busca um jogo | 200 |
+| POST | `/games` | Cria um jogo (`title`, `platform` e `releaseDate` obrigatórios) | 201 |
+| PUT | `/games/:id` | Substitui os dados de um jogo | 200 |
+| DELETE | `/games/:id` | Remove um jogo | 204 |
+
+Exemplo:
+```bash
+curl -X POST http://localhost:3000/games \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Hollow Path", "platform": "PC", "releaseDate": "2024-01-01"}'
+```
+
+### Erros
+
+Toda resposta de erro é JSON no formato `{ "message": "...", "details": ["..."] }` (`details` só aparece quando há uma lista de problemas).
+
+| Status | Quando |
+|---|---|
+| 400 | Dados inválidos, JSON malformado ou `id` que não é um inteiro positivo |
+| 404 | Registro ou rota inexistente |
+| 409 | E-mail já cadastrado |
+| 500 | Erro inesperado (detalhes ficam só no log do servidor) |
+
+## Testes
+
+Os testes rodam contra um banco separado, cujo nome **precisa** terminar em `_test`, porque as tabelas são apagadas antes de cada teste.
+
+1. Crie o banco de teste (uma vez):
+   ```bash
+   createdb presshub_test
+   ```
+2. Copie `.env.test.example` para `.env.test` e ajuste usuário e senha.
+3. Rode:
+   ```bash
+   npm test
+   ```
+   O `npm test` aplica as migrations no banco de teste antes de rodar.
