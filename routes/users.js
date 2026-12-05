@@ -3,7 +3,8 @@
 // o Express 5 encaminha promises rejeitadas automaticamente.
 const express = require('express');
 const prisma = require('../lib/prisma');
-const { isNonEmptyString, assertValid } = require('../lib/validation');
+const HttpError = require('../lib/http-error');
+const { isNonEmptyString, parseId, assertValid } = require('../lib/validation');
 
 const router = express.Router();
 
@@ -32,10 +33,32 @@ router.get('/', async (req, res) => {
   res.json(users);
 });
 
+// GET /users/:id: busca um usuário
+router.get('/:id', async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: parseId(req.params.id) } });
+  if (!user) {
+    throw new HttpError(404, 'Usuário não encontrado.');
+  }
+  res.json(user);
+});
+
 // POST /users: cria um usuário
 router.post('/', async (req, res) => {
   const user = await prisma.user.create({ data: parseUserInput(req.body) });
   res.status(201).json(user);
+});
+
+// PUT /users/:id: substitui os dados do usuário (name omitido vira null)
+router.put('/:id', async (req, res) => {
+  const id = parseId(req.params.id);
+  const user = await prisma.user.update({ where: { id }, data: parseUserInput(req.body) });
+  res.json(user);
+});
+
+// DELETE /users/:id: remove um usuário
+router.delete('/:id', async (req, res) => {
+  await prisma.user.delete({ where: { id: parseId(req.params.id) } });
+  res.status(204).end();
 });
 
 module.exports = router;
