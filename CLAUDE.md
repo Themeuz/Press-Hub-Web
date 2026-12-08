@@ -1,0 +1,28 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+- Install dependencies: `npm install`
+- Generate the Prisma client: `npx prisma generate`
+- Apply migrations to the database: `npx prisma migrate deploy` (or `npx prisma migrate dev` while developing new schema changes)
+- Run the server: `node server.js` (listens on port 3000, hardcoded)
+- Smoke test: `curl http://localhost:3000/games` (or `/users`) should return a JSON array from the database (`[]` when empty)
+- Tests: `npm test`. Integration tests with `node:test` + `supertest` against a real Postgres. Needs `.env.test` (copy `.env.test.example`) whose `DATABASE_URL` points at a database whose name ends in `_test`. `pretest` runs `prisma migrate deploy` on that database first. Tests TRUNCATE all tables before each test, and `tests/helpers/db.js` refuses to run against any other database. Run a single file with `node --env-file=.env.test --test tests/users.test.js`. Files run serially (`--test-concurrency=1`) because they share the test database. There is no lint script.
+
+Requires a `.env` file in the repo root with `DATABASE_URL` pointing to a PostgreSQL database. `.env` is git-ignored and is not committed.
+
+## Architecture
+
+This is a small Express 5 + Prisma + PostgreSQL REST API (the back-end of the "Press Hub" platform, per README.md).
+
+- `app.js` builds the Express app: `cors()`, `express.json()`, `routes/users.js` at `/users` and `routes/games.js` at `/games`, then `notFound` and `errorHandler` from `lib/error-handler.js` (must stay last). It does not listen and does not load `.env`. Tests import it directly.
+- `server.js` is the runtime entry point. It loads `.env` via `dotenv`, requires `app.js`, and listens on 3000. On `SIGINT` it disconnects Prisma.
+- `routes/users.js` and `routes/games.js` are Express routers with full CRUD: `GET /`, `GET /:id`, `POST /`, `PUT /:id` and `DELETE /:id` (204). Each validates its body in a `parse*Input()` function before calling Prisma, and `:id` goes through `parseId()` (400 unless it is a positive integer). `PUT` replaces the whole resource with the same validation as `POST`, so an omitted optional field (`User.name`) becomes `null`. `GET /:id` throws a 404 itself; `PUT` and `DELETE` on a missing id rely on Prisma's `P2025` → 404.
+- Error handling: route handlers do not use `try/catch`. Express 5 forwards rejected promises to `errorHandler`. To return a client error, `throw new HttpError(status, message, details)` (`lib/http-error.js`). `lib/validation.js` has `assertValid(errors)`, which throws a 400 with `details` listing every problem. `errorHandler` maps malformed JSON to 400, Prisma `P2002` (unique violation) to 409 and `P2025` (record not found) to 404, and anything else to a generic 500 that is logged but never sent to the client.
+- Error response shape is always JSON: `{ "message": string, "details"?: string[] }`. Unknown routes return 404 in the same shape. Never send `error.message` from Prisma to the client.
+- `lib/prisma.js` exports the single shared `PrismaClient`. Always import it from there. Do not create `new PrismaClient()` elsewhere.
+- `prisma/schema.prisma` is the data model: `User` (unique `email`, optional `name`) and `Game` (`title`, `platform`, `releaseDate`). The datasource URL comes from `env("DATABASE_URL")`. `prisma/migrations/` holds the SQL that creates both tables. Schema changes need a new migration.
+- `Documentação Sistema` (no extension, Portuguese) describes an older ESM version of `server.js` with `import` syntax. Do not treat it as the spec for the current code.
+- README.md's checklist used to mark a `/hashtag` scraper as done. There is no `/hashtag` route in the code. REQUISITOS.md.txt is the product requirements (in English) and covers features not yet built.
