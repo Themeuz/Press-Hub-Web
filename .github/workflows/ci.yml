@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Só cancela execuções antigas em PRs; no main todo commit é testado.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Credenciais descartáveis: o banco só existe dentro deste job.
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: presshub_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d presshub_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # O nome do banco termina em "_test", exigido pela trava de tests/helpers/db.js.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/presshub_test?schema=public
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # Os scripts de teste carregam o .env.test com --env-file, que falha se o arquivo não existir.
+      - name: Criar .env.test
+        run: echo "DATABASE_URL=\"$DATABASE_URL\"" > .env.test
+
+      - run: npm ci
+
+      - run: npx prisma generate
+
+      # O pretest aplica as migrations (prisma migrate deploy) antes dos testes.
+      - run: npm test

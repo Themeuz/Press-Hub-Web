@@ -1,5 +1,7 @@
 # Press Hub Web - API
 
+[![CI](https://github.com/Themeuz/Press-Hub-Web/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Themeuz/Press-Hub-Web/actions/workflows/ci.yml)
+
 Press Hub é um projeto idealizado e concebido por Mariana 'Mari' Amaro, é uma plataforma dedicada a
 centralizar e otimizar as parcerias da empresa com seus influenciadores digitais e imprensa.
 
