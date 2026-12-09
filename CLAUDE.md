@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Run the server: `node server.js` (listens on port 3000, hardcoded)
 - Smoke test: `curl http://localhost:3000/games` (or `/users`) should return a JSON array from the database (`[]` when empty)
 - Tests: `npm test`. Integration tests with `node:test` + `supertest` against a real Postgres. Needs `.env.test` (copy `.env.test.example`) whose `DATABASE_URL` points at a database whose name ends in `_test`. `pretest` runs `prisma migrate deploy` on that database first. Tests TRUNCATE all tables before each test, and `tests/helpers/db.js` refuses to run against any other database. Run a single file with `node --env-file=.env.test --test tests/users.test.js`. Files run serially (`--test-concurrency=1`) because they share the test database. There is no lint script.
+- CI: `.github/workflows/ci.yml` (GitHub Actions) runs on push to `main` and on every PR. It starts a `postgres:18` service container with a `presshub_test` database, writes `.env.test` from the job's `DATABASE_URL` (the scripts need the file because of `--env-file`), then runs `npm ci`, `npx prisma generate` and `npm test`.
 
 Requires a `.env` file in the repo root with `DATABASE_URL` pointing to a PostgreSQL database. `.env` is git-ignored and is not committed.
 
