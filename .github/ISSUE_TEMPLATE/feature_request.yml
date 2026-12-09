@@ -1,0 +1,27 @@
+name: Feature
+description: Proponha uma funcionalidade ou melhoria.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: Que necessidade isso resolve? Cite o REQUISITOS.md.txt, se aplicável.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Endpoints, campos ou mudanças de schema envolvidos.
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      value: |
+        - [ ]
+    validations:
+      required: true

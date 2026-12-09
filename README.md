@@ -1,5 +1,7 @@
 # Press Hub Web - API
 
+[![CI](https://github.com/Themeuz/Press-Hub-Web/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Themeuz/Press-Hub-Web/actions/workflows/ci.yml)
+
 Press Hub é um projeto idealizado e concebido por Mariana 'Mari' Amaro, é uma plataforma dedicada a
 centralizar e otimizar as parcerias da empresa com seus influenciadores digitais e imprensa.
 
@@ -54,16 +56,22 @@ Pré-requisitos: Node.js 18+ e PostgreSQL.
    ```bash
    npm install
    ```
-2. Crie o arquivo `.env` na raiz com a conexão do banco:
+2. Copie `.env.example` para `.env` e ajuste os valores:
+   ```bash
+   cp .env.example .env
    ```
-   DATABASE_URL="postgresql://USUARIO:SENHA@localhost:5432/presshub?schema=public"
-   ```
+
+   | Variável | Obrigatória | Descrição |
+   |---|---|---|
+   | `DATABASE_URL` | sim | Conexão com o PostgreSQL. |
+   | `PORT` | não | Porta do servidor (padrão `3000`). |
+   | `CORS_ORIGIN` | não | Origens liberadas no CORS, separadas por vírgula (ex.: `http://localhost:5173`). Sem ela, nenhuma origem de navegador é liberada. |
 3. Gere o client do Prisma e crie as tabelas:
    ```bash
    npx prisma generate
    npx prisma migrate deploy
    ```
-4. Suba o servidor (porta 3000):
+4. Suba o servidor (porta `PORT`, padrão 3000):
    ```bash
    node server.js
    ```
@@ -72,12 +80,12 @@ Pré-requisitos: Node.js 18+ e PostgreSQL.
 
 | Método | Rota | Descrição | Sucesso |
 |---|---|---|---|
-| GET | `/users` | Lista os usuários | 200 |
+| GET | `/users` | Lista os usuários (paginada) | 200 |
 | GET | `/users/:id` | Busca um usuário | 200 |
 | POST | `/users` | Cria um usuário (`email` obrigatório, `name` opcional) | 201 |
 | PUT | `/users/:id` | Substitui os dados de um usuário | 200 |
 | DELETE | `/users/:id` | Remove um usuário | 204 |
-| GET | `/games` | Lista os jogos | 200 |
+| GET | `/games` | Lista os jogos (paginada) | 200 |
 | GET | `/games/:id` | Busca um jogo | 200 |
 | POST | `/games` | Cria um jogo (`title`, `platform` e `releaseDate` obrigatórios) | 201 |
 | PUT | `/games/:id` | Substitui os dados de um jogo | 200 |
@@ -88,6 +96,20 @@ Exemplo:
 curl -X POST http://localhost:3000/games \
   -H "Content-Type: application/json" \
   -d '{"title": "Hollow Path", "platform": "PC", "releaseDate": "2024-01-01"}'
+```
+
+### Paginação
+
+`GET /users` e `GET /games` aceitam `?page` (padrão `1`) e `?limit` (padrão `20`, máximo `100`), ordenados por `id`. Valores que não sejam inteiros positivos, ou `limit` acima de 100, retornam 400.
+
+```bash
+curl "http://localhost:3000/games?page=2&limit=10"
+```
+```json
+{
+  "data": [{ "id": 11, "title": "...", "platform": "PC", "releaseDate": "2024-01-01T00:00:00.000Z" }],
+  "meta": { "page": 2, "limit": 10, "total": 11, "totalPages": 2 }
+}
 ```
 
 ### Erros

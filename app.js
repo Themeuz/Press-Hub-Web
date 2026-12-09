@@ -6,11 +6,15 @@ const cors = require('cors');
 const usersRouter = require('./routes/users');
 const gamesRouter = require('./routes/games');
 const { notFound, errorHandler } = require('./lib/error-handler');
+const { parseCorsOrigins } = require('./lib/config');
 
+const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGIN);
 const app = express();
 
 // === Middlewares ===
-app.use(cors());
+// Só as origens de CORS_ORIGIN recebem Access-Control-Allow-Origin.
+// Sem a variável, nenhuma origem de navegador é liberada.
+app.use(cors({ origin: corsOrigins }));
 app.use(express.json());
 
 // === Rotas ===
