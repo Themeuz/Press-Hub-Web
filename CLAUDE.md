@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Install dependencies: `npm install`
 - Generate the Prisma client: `npx prisma generate`
 - Apply migrations to the database: `npx prisma migrate deploy` (or `npx prisma migrate dev` while developing new schema changes)
-- Run the server: `node server.js` (listens on port 3000, hardcoded)
+- Run the server: `node server.js` (listens on `PORT`, default 3000)
 - Smoke test: `curl http://localhost:3000/games` (or `/users`) should return a JSON array from the database (`[]` when empty)
 - Tests: `npm test`. Integration tests with `node:test` + `supertest` against a real Postgres. Needs `.env.test` (copy `.env.test.example`) whose `DATABASE_URL` points at a database whose name ends in `_test`. `pretest` runs `prisma migrate deploy` on that database first. Tests TRUNCATE all tables before each test, and `tests/helpers/db.js` refuses to run against any other database. Run a single file with `node --env-file=.env.test --test tests/users.test.js`. Files run serially (`--test-concurrency=1`) because they share the test database. There is no lint script.
 
@@ -17,7 +17,8 @@ Requires a `.env` file in the repo root with `DATABASE_URL` pointing to a Postgr
 
 This is a small Express 5 + Prisma + PostgreSQL REST API (the back-end of the "Press Hub" platform, per README.md).
 
-- `app.js` builds the Express app: `cors()`, `express.json()`, `routes/users.js` at `/users` and `routes/games.js` at `/games`, then `notFound` and `errorHandler` from `lib/error-handler.js` (must stay last). It does not listen and does not load `.env`. Tests import it directly.
+- `lib/config.js` exports two pure parsers. `parsePort(value)` takes an integer 1-65535 and defaults to 3000; `server.js` uses it. `parseCorsOrigins(value)` takes comma-separated exact origins like `http://localhost:5173`; unset or empty means no browser origin is allowed; `app.js` uses it. Invalid values throw at startup. `.env.example` lists every variable.
+- `app.js` builds the Express app: `cors({ origin: parseCorsOrigins(process.env.CORS_ORIGIN) })`, `express.json()`, `routes/users.js` at `/users` and `routes/games.js` at `/games`, then `notFound` and `errorHandler` from `lib/error-handler.js` (must stay last). It does not listen and does not load `.env`. Tests import it directly.
 - `server.js` is the runtime entry point. It loads `.env` via `dotenv`, requires `app.js`, and listens on 3000. On `SIGINT` it disconnects Prisma.
 - `routes/users.js` and `routes/games.js` are Express routers with full CRUD: `GET /`, `GET /:id`, `POST /`, `PUT /:id` and `DELETE /:id` (204). Each validates its body in a `parse*Input()` function before calling Prisma, and `:id` goes through `parseId()` (400 unless it is a positive integer). `PUT` replaces the whole resource with the same validation as `POST`, so an omitted optional field (`User.name`) becomes `null`. `GET /:id` throws a 404 itself; `PUT` and `DELETE` on a missing id rely on Prisma's `P2025` → 404.
 - Error handling: route handlers do not use `try/catch`. Express 5 forwards rejected promises to `errorHandler`. To return a client error, `throw new HttpError(status, message, details)` (`lib/http-error.js`). `lib/validation.js` has `assertValid(errors)`, which throws a 400 with `details` listing every problem. `errorHandler` maps malformed JSON to 400, Prisma `P2002` (unique violation) to 409 and `P2025` (record not found) to 404, and anything else to a generic 500 that is logged but never sent to the client.

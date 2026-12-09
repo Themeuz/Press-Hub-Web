@@ -54,16 +54,22 @@ Pré-requisitos: Node.js 18+ e PostgreSQL.
    ```bash
    npm install
    ```
-2. Crie o arquivo `.env` na raiz com a conexão do banco:
+2. Copie `.env.example` para `.env` e ajuste os valores:
+   ```bash
+   cp .env.example .env
    ```
-   DATABASE_URL="postgresql://USUARIO:SENHA@localhost:5432/presshub?schema=public"
-   ```
+
+   | Variável | Obrigatória | Descrição |
+   |---|---|---|
+   | `DATABASE_URL` | sim | Conexão com o PostgreSQL. |
+   | `PORT` | não | Porta do servidor (padrão `3000`). |
+   | `CORS_ORIGIN` | não | Origens liberadas no CORS, separadas por vírgula (ex.: `http://localhost:5173`). Sem ela, nenhuma origem de navegador é liberada. |
 3. Gere o client do Prisma e crie as tabelas:
    ```bash
    npx prisma generate
    npx prisma migrate deploy
    ```
-4. Suba o servidor (porta 3000):
+4. Suba o servidor (porta `PORT`, padrão 3000):
    ```bash
    node server.js
    ```
