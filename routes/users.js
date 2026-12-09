@@ -5,6 +5,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const HttpError = require('../lib/http-error');
 const { isNonEmptyString, parseId, assertValid } = require('../lib/validation');
+const { parsePagination, paginate } = require('../lib/pagination');
 
 const router = express.Router();
 
@@ -27,10 +28,9 @@ function parseUserInput(body = {}) {
   return { email: email.trim(), name: name ?? null };
 }
 
-// GET /users: lista todos os usuários
+// GET /users?page&limit: lista paginada de usuários (veja lib/pagination.js)
 router.get('/', async (req, res) => {
-  const users = await prisma.user.findMany({ orderBy: { id: 'asc' } });
-  res.json(users);
+  res.json(await paginate(prisma, prisma.user, parsePagination(req.query)));
 });
 
 // GET /users/:id: busca um usuário

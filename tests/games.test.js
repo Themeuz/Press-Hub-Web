@@ -16,7 +16,10 @@ describe('/games', () => {
       const res = await request(app).get('/games');
 
       assert.equal(res.status, 200);
-      assert.deepEqual(res.body, []);
+      assert.deepEqual(res.body, {
+        data: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      });
     });
 
     test('retorna os jogos cadastrados', async () => {
@@ -30,9 +33,28 @@ describe('/games', () => {
       const res = await request(app).get('/games');
 
       assert.equal(res.status, 200);
-      assert.equal(res.body.length, 2);
-      const titles = res.body.map((g) => g.title).sort();
+      assert.equal(res.body.data.length, 2);
+      const titles = res.body.data.map((g) => g.title).sort();
       assert.deepEqual(titles, ['Jogo A', 'Jogo B']);
+    });
+
+    test('pagina por id crescente com page e limit', async () => {
+      await prisma.game.createMany({
+        data: ['A', 'B', 'C'].map((x) => ({ ...validGame, title: `Jogo ${x}`, releaseDate: new Date('2024-01-01') })),
+      });
+
+      const res = await request(app).get('/games?page=2&limit=2');
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.data.map((g) => g.title), ['Jogo C']);
+      assert.deepEqual(res.body.meta, { page: 2, limit: 2, total: 3, totalPages: 2 });
+    });
+
+    test('responde 400 para page inválida', async () => {
+      const res = await request(app).get('/games?page=0');
+
+      assert.equal(res.status, 400);
+      assert.ok(Array.isArray(res.body.details));
     });
   });
 

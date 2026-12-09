@@ -5,6 +5,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const HttpError = require('../lib/http-error');
 const { isNonEmptyString, parseId, assertValid } = require('../lib/validation');
+const { parsePagination, paginate } = require('../lib/pagination');
 
 const router = express.Router();
 
@@ -29,10 +30,9 @@ function parseGameInput(body = {}) {
   return { title: title.trim(), platform: platform.trim(), releaseDate: date };
 }
 
-// GET /games: lista todos os jogos
+// GET /games?page&limit: lista paginada de jogos (veja lib/pagination.js)
 router.get('/', async (req, res) => {
-  const games = await prisma.game.findMany({ orderBy: { id: 'asc' } });
-  res.json(games);
+  res.json(await paginate(prisma, prisma.game, parsePagination(req.query)));
 });
 
 // GET /games/:id: busca um jogo
