@@ -27,6 +27,15 @@ This is a small Express 5 + Prisma + PostgreSQL REST API (the back-end of the "P
 - Error handling: route handlers do not use `try/catch`. Express 5 forwards rejected promises to `errorHandler`. To return a client error, `throw new HttpError(status, message, details)` (`lib/http-error.js`). `lib/validation.js` has `assertValid(errors)`, which throws a 400 with `details` listing every problem. `errorHandler` maps malformed JSON to 400, Prisma `P2002` (unique violation) to 409 and `P2025` (record not found) to 404, and anything else to a generic 500 that is logged but never sent to the client.
 - Error response shape is always JSON: `{ "message": string, "details"?: string[] }`. Unknown routes return 404 in the same shape. Never send `error.message` from Prisma to the client.
 - `lib/prisma.js` exports the single shared `PrismaClient`. Always import it from there. Do not create `new PrismaClient()` elsewhere.
-- `prisma/schema.prisma` is the data model: `User` (unique `email`, optional `name`) and `Game` (`title`, `platform`, `releaseDate`). The datasource URL comes from `env("DATABASE_URL")`. `prisma/migrations/` holds the SQL that creates both tables. Schema changes need a new migration.
+- `prisma/schema.prisma` is the data model: `User` (unique `email`, optional `name`), `Game` (`title`, `platform`, `releaseDate`) and `KeyRequest` (a partner's request for `quantity` promotional keys of a game; `status` is `PENDING`, `APPROVED`, `REJECTED` or `CANCELLED`). The datasource URL comes from `env("DATABASE_URL")`. Schema changes need a new migration. Never edit a migration that is already on `main`.
+- `errorHandler` also maps Prisma `P2003` (foreign key violation) to 409. That is what happens when you delete a `User` or `Game` that still has key requests.
+- `KeyRequest` relations use `onDelete: NoAction`, not `Restrict`. Postgres `RESTRICT` raises SQLSTATE 23001, which Prisma does not map to `P2003`, so the delete would surface as a 500.
+- Hand-written SQL in the `*_key_requests` migration covers rules Prisma cannot express in the schema:
+  - `CHECK` that `quantity` is between 1 and 10;
+  - `CHECK` that `reviewedAt` is set if and only if `status <> 'PENDING'`;
+  - the partial unique index `key_request_one_pending_per_user_game`.
+
+  Because of these, `migrate dev` reports drift and may generate `DROP`s for them. Create migrations with `--create-only` and review the SQL before applying.
+- Prisma refuses `migrate reset` when Claude Code runs it. The user must run it.
 - `Documentação Sistema` (no extension, Portuguese) describes an older ESM version of `server.js` with `import` syntax. Do not treat it as the spec for the current code.
 - README.md's checklist used to mark a `/hashtag` scraper as done. There is no `/hashtag` route in the code. REQUISITOS.md.txt is the product requirements (in English) and covers features not yet built.
