@@ -18,7 +18,7 @@ describe('tratamento de erros', () => {
   });
 
   // A coluna id é Int (int4): acima de 2147483647 o Prisma falhava com 500.
-  for (const url of ['/users/2147483648', '/games/3000000000']) {
+  for (const url of ['/users/2147483648', '/games/3000000000', '/key-requests/3000000000']) {
     test(`id acima do limite do banco responde 400 (${url})`, async () => {
       const res = await request(app).get(url);
 
