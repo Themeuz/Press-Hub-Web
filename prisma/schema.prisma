@@ -13,6 +13,8 @@ model User {
   name      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  keyRequests KeyRequest[]
 }
 
 model Game {
@@ -22,4 +24,44 @@ model Game {
   releaseDate DateTime
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  keyRequests KeyRequest[]
+}
+
+enum KeyRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+// Pedido de chaves promocionais de um parceiro (User) para um Game.
+// A migration *_key_requests adiciona à mão regras que o Prisma não
+// representa no schema (o `migrate dev` acusa drift e pode tentar removê-las:
+// revise toda migration nova procurando DROP INDEX / DROP CONSTRAINT):
+//   - CHECK quantity entre 1 e 10;
+//   - CHECK reviewedAt preenchido se e somente se status <> PENDING;
+//   - índice único parcial: um PENDING por (userId, gameId).
+model KeyRequest {
+  id           Int              @id @default(autoincrement())
+  userId       Int
+  gameId       Int
+  quantity     Int
+  message      String?
+  status       KeyRequestStatus @default(PENDING)
+  reviewNote   String?
+  reviewedAt   DateTime?
+  // Sem FK por enquanto: vira relação com User quando existir autenticação (#13).
+  reviewedById Int?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  // NoAction (e não Restrict): o Postgres responde 23503 e o Prisma lança P2003,
+  // que o errorHandler mapeia para 409. Com Restrict vem 23001, que o Prisma não mapeia.
+  user User @relation(fields: [userId], references: [id], onDelete: NoAction)
+  game Game @relation(fields: [gameId], references: [id], onDelete: NoAction)
+
+  @@index([userId, createdAt])
+  @@index([gameId])
+  @@index([status, createdAt])
 }

@@ -22,7 +22,7 @@ assertTestDatabase();
 // Limpa todas as tabelas e reinicia os ids autoincrementais.
 async function resetDb() {
   assertTestDatabase();
-  await prisma.$executeRaw`TRUNCATE TABLE "User", "Game" RESTART IDENTITY CASCADE`;
+  await prisma.$executeRaw`TRUNCATE TABLE "KeyRequest", "User", "Game" RESTART IDENTITY CASCADE`;
 }
 
 module.exports = { prisma, resetDb };
