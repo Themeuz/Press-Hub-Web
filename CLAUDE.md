@@ -13,6 +13,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Requires a `.env` file in the repo root with `DATABASE_URL` pointing to a PostgreSQL database. `.env` is git-ignored and is not committed.
 
+Dependencies: `package.json` has `overrides` that force `deepmerge-ts ^8.0.2` and `effect ^3.22.6` under `@prisma/config` (the Prisma CLI, dev-only), because Prisma 6 and even 7.10 pin vulnerable versions. Do not remove them while `npm audit` still flags those packages. Remove them when an upgraded Prisma ships fixed versions. Never run `npm audit fix --force` (it jumps majors).
+
 ## Architecture
 
 This is a small Express 5 + Prisma + PostgreSQL REST API (the back-end of the "Press Hub" platform, per README.md).
