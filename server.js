@@ -3,9 +3,10 @@ require('dotenv').config();
 
 const app = require('./app');
 const prisma = require('./lib/prisma');
+const { parsePort } = require('./lib/config');
 
-// Define a porta (deve ser 3000 para o back-end)
-const PORT = 3000;
+// Porta vinda de PORT (padrão 3000).
+const PORT = parsePort(process.env.PORT);
 
 // === LIGA O SERVIDOR ===
 app.listen(PORT, () => {
