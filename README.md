@@ -80,12 +80,12 @@ Pré-requisitos: Node.js 18+ e PostgreSQL.
 
 | Método | Rota | Descrição | Sucesso |
 |---|---|---|---|
-| GET | `/users` | Lista os usuários | 200 |
+| GET | `/users` | Lista os usuários (paginada) | 200 |
 | GET | `/users/:id` | Busca um usuário | 200 |
 | POST | `/users` | Cria um usuário (`email` obrigatório, `name` opcional) | 201 |
 | PUT | `/users/:id` | Substitui os dados de um usuário | 200 |
 | DELETE | `/users/:id` | Remove um usuário | 204 |
-| GET | `/games` | Lista os jogos | 200 |
+| GET | `/games` | Lista os jogos (paginada) | 200 |
 | GET | `/games/:id` | Busca um jogo | 200 |
 | POST | `/games` | Cria um jogo (`title`, `platform` e `releaseDate` obrigatórios) | 201 |
 | PUT | `/games/:id` | Substitui os dados de um jogo | 200 |
@@ -96,6 +96,20 @@ Exemplo:
 curl -X POST http://localhost:3000/games \
   -H "Content-Type: application/json" \
   -d '{"title": "Hollow Path", "platform": "PC", "releaseDate": "2024-01-01"}'
+```
+
+### Paginação
+
+`GET /users` e `GET /games` aceitam `?page` (padrão `1`) e `?limit` (padrão `20`, máximo `100`), ordenados por `id`. Valores que não sejam inteiros positivos, ou `limit` acima de 100, retornam 400.
+
+```bash
+curl "http://localhost:3000/games?page=2&limit=10"
+```
+```json
+{
+  "data": [{ "id": 11, "title": "...", "platform": "PC", "releaseDate": "2024-01-01T00:00:00.000Z" }],
+  "meta": { "page": 2, "limit": 10, "total": 11, "totalPages": 2 }
+}
 ```
 
 ### Erros

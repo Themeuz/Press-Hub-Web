@@ -14,7 +14,10 @@ describe('/users', () => {
       const res = await request(app).get('/users');
 
       assert.equal(res.status, 200);
-      assert.deepEqual(res.body, []);
+      assert.deepEqual(res.body, {
+        data: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      });
     });
 
     test('retorna os usuários cadastrados', async () => {
@@ -28,13 +31,45 @@ describe('/users', () => {
       const res = await request(app).get('/users');
 
       assert.equal(res.status, 200);
-      assert.equal(res.body.length, 2);
-      const emails = res.body.map((u) => u.email).sort();
+      assert.equal(res.body.data.length, 2);
+      const emails = res.body.data.map((u) => u.email).sort();
       assert.deepEqual(emails, ['ana@example.com', 'bia@example.com']);
-      for (const user of res.body) {
+      for (const user of res.body.data) {
         assert.equal(typeof user.id, 'number');
         assert.ok(user.createdAt);
       }
+    });
+
+    test('pagina por id crescente com page e limit', async () => {
+      await prisma.user.createMany({
+        data: ['a', 'b', 'c', 'd', 'e'].map((x) => ({ email: `${x}@example.com` })),
+      });
+
+      const res = await request(app).get('/users?page=2&limit=2');
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(
+        res.body.data.map((u) => u.email),
+        ['c@example.com', 'd@example.com']
+      );
+      assert.deepEqual(res.body.meta, { page: 2, limit: 2, total: 5, totalPages: 3 });
+    });
+
+    test('retorna data vazio para página além do fim', async () => {
+      await prisma.user.create({ data: { email: 'ana@example.com' } });
+
+      const res = await request(app).get('/users?page=5');
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body.data, []);
+      assert.deepEqual(res.body.meta, { page: 5, limit: 20, total: 1, totalPages: 1 });
+    });
+
+    test('responde 400 para limit acima do máximo', async () => {
+      const res = await request(app).get('/users?limit=101');
+
+      assert.equal(res.status, 400);
+      assert.ok(Array.isArray(res.body.details));
     });
   });
 
