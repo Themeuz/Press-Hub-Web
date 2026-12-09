@@ -1,0 +1,31 @@
+name: Bug
+description: Algo não funciona como deveria.
+title: "fix: "
+labels: [bug]
+body:
+  - type: textarea
+    id: atual
+    attributes:
+      label: Comportamento atual
+      description: O que acontece? Inclua a resposta da API (status e corpo), se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Comportamento esperado
+    validations:
+      required: true
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Como reproduzir
+      description: Requisição (método, rota, corpo) ou passos.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      description: Versões do Node e do PostgreSQL, branch ou commit.
