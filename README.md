@@ -43,8 +43,9 @@ Atualmente, a API possui as seguintes funcionalidades 100% implementadas:
 - [x] **Validação e erros padronizados:** Entradas validadas e todas as respostas de erro em JSON.
 - [x] **Testes automatizados:** `npm test` cobre todas as rotas.
 - [ ] **Rastreador de Hashtag** (/hashtag): Utilizado para rastrear via web-scrapping temas com maior aproveitamento de público. (ainda não existe no código)
-- [ ] **Sistema de Solicitação de Chaves:** Ferramenta para parceiros solicitarem chaves de jogos para análise e promoção, 
-com um "Medidor de Hype" para indicar títulos em alta. (em progresso...)
+- [x] **Sistema de Solicitação de Chaves** (/key-requests): parceiros pedem chaves de jogos para análise e promoção; pedidos são aprovados, recusados ou cancelados.
+- [ ] **Medidor de Hype:** indicador de títulos em alta. (ainda não existe no código)
+- [ ] **Autenticação e perfis** (admin e parceiro): [#13](https://github.com/Themeuz/Press-Hub-Web/issues/13).
 
 (Projeto pausado -- O foco está na parte UX/UI, ele está linkado [aqui](https://github.com/Themeuz/press-hub-frontend) maiores informações, durante o desenvolvimento.)
 
@@ -90,6 +91,14 @@ Pré-requisitos: Node.js 18+ e PostgreSQL.
 | POST | `/games` | Cria um jogo (`title`, `platform` e `releaseDate` obrigatórios) | 201 |
 | PUT | `/games/:id` | Substitui os dados de um jogo | 200 |
 | DELETE | `/games/:id` | Remove um jogo | 204 |
+| GET | `/key-requests` | Lista os pedidos de chaves (paginada; filtros `?status`, `?userId`, `?gameId`) | 200 |
+| GET | `/key-requests/:id` | Busca um pedido | 200 |
+| POST | `/key-requests` | Cria um pedido `PENDING` (`userId`, `gameId`, `quantity` de 1 a 10, `message` opcional) | 201 |
+| POST | `/key-requests/:id/approve` | Aprova um pedido pendente (`reviewNote` opcional) | 200 |
+| POST | `/key-requests/:id/reject` | Recusa um pedido pendente (`reviewNote` obrigatório) | 200 |
+| POST | `/key-requests/:id/cancel` | Cancela um pedido pendente | 200 |
+
+Um pedido só sai de `PENDING` uma vez: aprovar, recusar ou cancelar um pedido já decidido responde 409. Cada usuário pode ter no máximo um pedido pendente por jogo. Ainda não há autenticação ([#13](https://github.com/Themeuz/Press-Hub-Web/issues/13)), então qualquer cliente pode decidir um pedido.
 
 Exemplo:
 ```bash
@@ -120,7 +129,8 @@ Toda resposta de erro é JSON no formato `{ "message": "...", "details": ["..."]
 |---|---|
 | 400 | Dados inválidos, JSON malformado ou `id` que não é um inteiro positivo |
 | 404 | Registro ou rota inexistente |
-| 409 | E-mail já cadastrado |
+| 409 | E-mail já cadastrado, pedido pendente duplicado, pedido já decidido, ou remoção de usuário/jogo que tem pedidos |
+| 422 | `userId` ou `gameId` de um pedido não existem |
 | 500 | Erro inesperado (detalhes ficam só no log do servidor) |
 
 ## Testes

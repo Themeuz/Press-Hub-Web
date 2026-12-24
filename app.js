@@ -5,6 +5,7 @@ const express = require('express');
 const cors = require('cors');
 const usersRouter = require('./routes/users');
 const gamesRouter = require('./routes/games');
+const keyRequestsRouter = require('./routes/key-requests');
 const { notFound, errorHandler } = require('./lib/error-handler');
 const { parseCorsOrigins } = require('./lib/config');
 
@@ -20,6 +21,7 @@ app.use(express.json());
 // === Rotas ===
 app.use('/users', usersRouter);
 app.use('/games', gamesRouter);
+app.use('/key-requests', keyRequestsRouter);
 
 // === Tratamento de erros (precisa vir depois das rotas) ===
 app.use(notFound);

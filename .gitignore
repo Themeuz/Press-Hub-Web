@@ -4,3 +4,6 @@ node_modules
 .env.test
 
 /generated/prisma
+
+# Histórico local da extensão Local History do VS Code
+.history/
